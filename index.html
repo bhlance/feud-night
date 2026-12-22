@@ -308,7 +308,7 @@
   </div>
   <div id="winVidBlock">
   <h4 style="margin:10px 0 4px">🏆 Win video or image</h4>
-  <div class="note">When a team wins Fast Money, the TV shows their name flashing with WIN (and confetti) for 5 seconds, then switches to the video or image you pick below, which stays up until you click New game. A video plays <b>silently</b> and repeats — the win music keeps playing. <b>Video: use an MP4 file</b> (H.264). <b>Image:</b> JPG, PNG or WebP. Under about 100 MB is best.</div>
+  <div class="note">When a team wins Fast Money, the TV shows their name flashing with WIN (and confetti) for 2 seconds, then switches to the video or image you pick below, which stays up until you click New game. A video plays <b>silently</b> and repeats — the win music keeps playing. <b>Video: use an MP4 file</b> (H.264). <b>Image:</b> JPG, PNG or WebP. Under about 100 MB is best.</div>
   <label for="vidSel" style="font-weight:800">Use this one for the game:</label><select id="vidSel" style="font-family:var(--font);font-size:16px;border:2px solid #c9d2f5;border-radius:12px;padding:8px;width:100%;max-width:640px"></select>
   <div class="btns"><button class="mb" id="vidPick">➕ Add video(s) or image(s)…</button><input type="file" multiple id="vidFile" accept="video/mp4,video/webm,image/*,.mp4,.webm,.jpg,.jpeg,.png,.gif,.webp" style="display:none"><button class="mb" id="vidPrevBtn">▶ Preview</button><button class="mb" id="vidRename">✏️ Rename the selected one</button><button class="mb" id="vidRemove">Remove the selected one</button></div>
   <div class="note" id="vidNote">Nothing added yet — the name and WIN keep flashing instead.</div>
@@ -467,7 +467,7 @@
   const $ = id => document.getElementById(id);
   const isBoard = new URLSearchParams(location.search).has('board');
   if (isBoard) { document.body.classList.add('board'); document.title = 'THE FEUD'; }
-  const GAME_VERSION = '2026-12-22 · build 143';
+  const GAME_VERSION = '2026-12-22 · build 144';
   const LS = 'feud.state.v1', QK = 'feud.questions.v1', QK2 = 'feud.questions.v2', CK = 'feud.cfg.v1';
 
   // ---------------- starter questions (my best-guess rankings, not survey data) ----------------
@@ -1577,7 +1577,7 @@ Nevada | 4`;
   addEventListener('resize', () => { if (S && !document.body.classList.contains('fmmode')) fitTiles(); });
   // Fast Money win video (uploaded in the setup menu, stored in this browser; the TV window reads it from there).
   // The TV shows the flashing name + WIN with confetti for WIN_VIDEO_AFTER ms, then switches to the video, which repeats until New game.
-  const WIN_VIDEO_AFTER = 5000;
+  const WIN_VIDEO_AFTER = 2000;
   const winVid = { url: null, kind: 'video', tried: false };
   let vidTimer = 0;
   const isImg = r => /^image\//.test((r && r.blob && r.blob.type) || (r && r.type) || '');
@@ -2278,7 +2278,7 @@ Nevada | 4`;
       + sec('6 · Round 6 Winner Song — also used for any later round', '', 10)
       + sec('7 · Game winner song — plays the moment a team reaches the target score (instead of that round’s song)', 'Game', 20)
       + '<h3>8 · Fast Money audience sounds — played as each score is revealed</h3>' + reactIntro + sec('Disappointed “aww” — low scores', 'Aww', 3, 'h4') + sec('Generous applause — middle scores', 'Clap', 4, 'h4') + sec('Loud cheering — high scores', 'Cheer', 5, 'h4')
-      + sec('9 · Fast Money winner song and video or image — the song plays and repeats the moment the total reaches the target; the video appears 5 seconds later', 'Fm', 30) + '<div id="vidSlot"></div>'
+      + sec('9 · Fast Money winner song and video or image — the song plays and repeats the moment the total reaches the target; the video appears 2 seconds later', 'Fm', 30) + '<div id="vidSlot"></div>'
       + sec('10 · Fast Money loser song and video or image — the song plays and repeats when Fast Money ends below the target (until you start a new game)', 'FmLose', 30) + '<div id="loseSlot"></div>';
     if ($('wtSlot') && $('wtBlock')) $('wtSlot').appendChild($('wtBlock'));   // the Welcome Screen Picture picker sits right under Welcome Music
     if ($('tiSlot') && $('tiBlock')) $('tiSlot').appendChild($('tiBlock'));   // the Preview Game Picture picker sits right under Preview Game Music
