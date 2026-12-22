@@ -466,7 +466,7 @@
   const $ = id => document.getElementById(id);
   const isBoard = new URLSearchParams(location.search).has('board');
   if (isBoard) { document.body.classList.add('board'); document.title = 'THE FEUD'; }
-  const GAME_VERSION = '2026-10-03 · build 141';
+  const GAME_VERSION = '2026-12-22 · build 142';
   const LS = 'feud.state.v1', QK = 'feud.questions.v1', QK2 = 'feud.questions.v2', CK = 'feud.cfg.v1';
 
   // ---------------- starter questions (my best-guess rankings, not survey data) ----------------
@@ -964,13 +964,23 @@ Nevada | 4`;
   // 'fm' (winning Fast Money, default 30 s). Each fades out at the end; falls back to the built-in fanfare.
   const mus = { win: { buf: null, name: '', start: 0, len: 10, blob: null }, game: { buf: null, name: '', start: 0, len: 20, blob: null }, fm: { buf: null, name: '', start: 0, len: 30, blob: null }, aww: { buf: null, name: '', start: 0, len: 3, blob: null }, clap: { buf: null, name: '', start: 0, len: 4, blob: null }, cheer: { buf: null, name: '', start: 0, len: 5, blob: null }, r1: { buf: null, name: '', start: 0, len: 10, blob: null }, r2: { buf: null, name: '', start: 0, len: 10, blob: null }, r3: { buf: null, name: '', start: 0, len: 10, blob: null }, r4: { buf: null, name: '', start: 0, len: 10, blob: null }, r5: { buf: null, name: '', start: 0, len: 10, blob: null }, pre: { buf: null, name: '', start: 0, len: 180, blob: null }, title: { buf: null, name: '', start: 0, len: 180, blob: null }, fmlose: { buf: null, name: '', start: 0, len: 30, blob: null } };
   let nowPlaying = null, titleOn = false;
-  const mdb = (mode, fn) => new Promise(res => { try { const rq = indexedDB.open('feudMusic', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('kv'); rq.onerror = () => res(null);
-    rq.onsuccess = () => { try { const tx = rq.result.transaction('kv', mode), out = fn(tx.objectStore('kv')); tx.oncomplete = () => res(out && out.result !== undefined ? out.result : null); tx.onerror = () => res(null); } catch (e) { res(null); } }; } catch (e) { res(null); } });
+  // Songs, pictures and videos are saved as plain bytes (not Blobs): Safari can lose the ability to read a stored Blob back.
+  let dbErr = '';
+  const packRec = async v => { if (!(v && v.blob instanceof Blob)) return v; const o = Object.assign({}, v, { data: await v.blob.arrayBuffer(), type: v.type || v.blob.type || '' }); delete o.blob; return o; };
+  const unpackRec = v => { if (!(v && v.data instanceof ArrayBuffer)) return v; const o = Object.assign({}, v, { blob: new Blob([v.data], { type: v.type || '' }) }); delete o.data; return o; };
+  const mdb = async (mode, fn) => {
+    let op = null; fn({ get: k => { op = ['get', k]; }, put: (v, k) => { op = ['put', k, v]; }, delete: k => { op = ['delete', k]; } });
+    const fail = e => { dbErr = (e && (e.name + ': ' + e.message)) || 'storage error'; return null; };
+    try { if (op[0] === 'put') op[2] = await packRec(op[2]); } catch (e) { return fail(e); }
+    return new Promise(res => { try { const rq = indexedDB.open('feudMusic', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('kv'); rq.onerror = () => res(fail(rq.error));
+      rq.onsuccess = () => { try { const tx = rq.result.transaction('kv', mode), st = tx.objectStore('kv'), out = op[0] === 'put' ? st.put(op[2], op[1]) : st[op[0]](op[1]);
+        tx.oncomplete = () => res(op[0] === 'get' && out.result !== undefined ? unpackRec(out.result) : null); tx.onerror = tx.onabort = () => res(fail(tx.error)); } catch (e) { res(fail(e)); } }; } catch (e) { res(fail(e)); } });
+  };
   async function decodeMusic() {
     if (isBoard) return;
     loadBundled();
     for (const k of ['win', 'game', 'fm', 'aww', 'clap', 'cheer', 'r1', 'r2', 'r3', 'r4', 'r5', 'pre', 'title', 'fmlose']) { const m = mus[k]; if (!m.blob || m.buf) continue;
-      try { const ab = await m.blob.arrayBuffer(); m.buf = await new Promise((ok, no) => getAC().decodeAudioData(ab, ok, no)); } catch (e) { m.buf = null; } }
+      try { const ab = await m.blob.arrayBuffer(); m.buf = await new Promise((ok, no) => getAC().decodeAudioData(ab, ok, no)); m.err = ''; } catch (e) { m.buf = null; m.err = 'reading the song failed (' + ((e && (e.name + ': ' + e.message)) || 'unknown error') + ')'; } }
   }
   // Recordings that ship with the game: drop mp3/m4a/wav files in the "sounds" folder and list them in sounds/manifest.json.
   // Priority for every sound: a file uploaded in the Menu > a recording from the sounds folder > the built-in version.
@@ -1015,7 +1025,7 @@ Nevada | 4`;
       src.buffer = buf; src.connect(g); g.connect(outNode());
       if (loop) { src.loop = true; src.loopStart = a0; src.loopEnd = Math.min(buf.duration, a0 + len); g.gain.setValueAtTime(1, t); src.start(t, a0); }
       else { g.gain.setValueAtTime(1, t); g.gain.setValueAtTime(1, t + len - 1); g.gain.linearRampToValueAtTime(0, t + len); src.start(t, a0); src.stop(t + len + .05); }
-      nowPlaying = { src, g, keep: !!loop }; return true; } catch (e) { return false; }
+      nowPlaying = { src, g, keep: !!loop }; return true; } catch (e) { m.err = 'starting the sound failed (' + e.name + ': ' + e.message + ')'; return false; }
   }
   // After a round: that round's own song (Round 1 … Round 5; round 6 and later share the Round 6 song). No song for that round = the built-in fanfare.
   const roundSound = round => { if (playMusic(round <= 5 ? 'r' + round : 'win', true)) return; loopFanfare(); };   // rounds 1–5 use their own song; round 6 and later use the Round 6 song; no song = built-in fanfare
@@ -2334,7 +2344,7 @@ Nevada | 4`;
       await musSave(); await applyMusSel(k); await decodeMusic(); refreshMusicUI(); fillAllSongSel(); if (bad) note.textContent = 'Sorry, ' + bad + ' file' + (bad > 1 ? 's' : '') + ' couldn’t be played (try mp3 or m4a). ' + (added ? added + ' added.' : ''); if (k === 'title' && added) startPrelude(); };
     $('musicStart' + x).onchange = $('musicLen' + x).onchange = async () => { m.start = Math.max(0, +$('musicStart' + x).value || 0); m.len = Math.min(180, Math.max(1, +$('musicLen' + x).value || DEF_LEN[k]));
       const d = (await musIdx())[k], it = d.items.find(i => i.id === d.sel); if (it) { it.start = m.start; it.len = m.len; await musSave(); } refreshMusicUI(); };
-    $('musicTest' + x).onclick = async () => { await decodeMusic(); if (k === 'title') { startPrelude(true); return; } if (['aww', 'clap', 'cheer'].includes(k)) { playReact(k, 0); return; } if (!playMusic(k)) $('musicNote' + x).textContent = m.blob ? 'Couldn’t play it — click once on the page and try again.' : 'Add a song first.'; };
+    $('musicTest' + x).onclick = async () => { await decodeMusic(); if (k === 'title') { startPrelude(true); return; } if (['aww', 'clap', 'cheer'].includes(k)) { playReact(k, 0); return; } if (!playMusic(k)) $('musicNote' + x).textContent = m.blob ? 'Couldn’t play it: ' + (m.err || 'no sound was loaded') + '. Sound system: ' + (ac ? ac.state : 'off') + '.' : (dbErr ? 'The song was not saved (' + dbErr + ').' : 'Add a song first.'); };
     $('musicStop' + x).onclick = () => { stopMusic(); stopReact(); };
     $('musicRemove' + x).onclick = async () => { const d = (await musIdx())[k], id = d.sel; if (!id) { $('musicNote' + x).textContent = 'Pick the song to remove from the list first.'; return; }
       stopMusic(); await mdb('readwrite', st => st.delete('m:' + k + ':' + id)); d.items = d.items.filter(i => i.id !== id); d.sel = null; await musSave(); await applyMusSel(k); refreshMusicUI(); fillAllSongSel(); };
@@ -2409,7 +2419,7 @@ Nevada | 4`;
   // ---------- Backup and restore (one file: settings, questions, songs, pictures, videos) ----------
   const BAKMAGIC = 'FEUDBAK1', LASTBAK = 'feud.lastbackup', bakKeys = () => { const a = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('feud.') && k !== LS && k !== LASTBAK) a.push(k); } return a; };
   const idbAll = () => new Promise((res, rej) => { const rq = indexedDB.open('feudMusic', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('kv'); rq.onerror = () => rej(rq.error);
-    rq.onsuccess = () => { try { const db = rq.result, tx = db.transaction('kv', 'readonly'), out = [], c = tx.objectStore('kv').openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } }; tx.oncomplete = () => { db.close(); res(out); }; tx.onerror = () => rej(tx.error); } catch (e) { rej(e); } }; });
+    rq.onsuccess = () => { try { const db = rq.result, tx = db.transaction('kv', 'readonly'), out = [], c = tx.objectStore('kv').openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, unpackRec(cur.value)]); cur.continue(); } }; tx.oncomplete = () => { db.close(); res(out); }; tx.onerror = () => rej(tx.error); } catch (e) { rej(e); } }; });
   async function makeBackup() {
     const ls = {}; bakKeys().forEach(k => { ls[k] = localStorage.getItem(k); });
     const rows = await idbAll(), parts = [], kv = []; let off = 0;
@@ -2425,9 +2435,11 @@ Nevada | 4`;
     return { hdr: JSON.parse(new TextDecoder().decode(new Uint8Array(await file.slice(12, 12 + hl).arrayBuffer()))), base: 12 + hl };
   }
   async function applyBackup(file, hdr, base) {
+    const recs = [];   // read every file into memory first: a database transaction can't wait for file reads
+    for (const e of hdr.kv) { let v = e.value; if (e.blob) v = Object.assign({}, v, { data: await file.slice(base + e.blob.off, base + e.blob.off + e.blob.len).arrayBuffer(), type: v.type || e.blob.type || '' }); recs.push([e.key, v]); }
     await new Promise((res, rej) => { const rq = indexedDB.open('feudMusic', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('kv'); rq.onerror = () => rej(rq.error);
       rq.onsuccess = () => { const db = rq.result, tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); st.clear();
-        hdr.kv.forEach(e => { let v = e.value; if (e.blob) v = Object.assign({}, v, { blob: file.slice(base + e.blob.off, base + e.blob.off + e.blob.len, e.blob.type) }); st.put(v, e.key); });
+        recs.forEach(([k, v]) => st.put(v, k));
         tx.oncomplete = () => { db.close(); res(); }; tx.onerror = tx.onabort = () => rej(tx.error || new Error('Could not write the songs and pictures.')); }; });
     bakKeys().forEach(k => localStorage.removeItem(k)); Object.keys(hdr.ls || {}).forEach(k => localStorage.setItem(k, hdr.ls[k]));
   }
