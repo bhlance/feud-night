@@ -299,7 +299,7 @@
   <div class="note">Tip for a TV: click <b>📺 Show Welcome Screen</b> (further down this screen) — it opens as its own window (on your second screen if your browser allows it); otherwise drag it onto the TV. The board window shows only what the audience should see, and your window keeps the answers private. On a single mirrored screen, print the cheat sheet instead and just tap the numbered tiles.</div>
   <div id="loseMediaBlock">
   <h4 style="margin:10px 0 4px">😬 Loser video or image</h4>
-  <div class="note">When Fast Money ends below the target, the TV shows the video or image you pick below (about half the screen), 4 seconds later, with the loser song, until you click New game. A video plays silently and repeats. <b>Nothing added = no picture</b>, just the loser song. Video: MP4 (H.264). Image: JPG, PNG or WebP.</div>
+  <div class="note">When Fast Money ends below the target, the TV shows the video or image you pick below (about half the screen), 2 seconds later, with the loser song, until you click New game. A video plays silently and repeats. <b>Nothing added = no picture</b>, just the loser song. Video: MP4 (H.264). Image: JPG, PNG or WebP.</div>
   <label for="lmSel" style="font-weight:800">Use this one for the game:</label><select id="lmSel" style="font-family:var(--font);font-size:16px;border:2px solid #c9d2f5;border-radius:12px;padding:8px;width:100%;max-width:640px"></select>
   <div class="btns"><button class="mb" id="lmPick">➕ Add video(s) or image(s)…</button><input type="file" multiple id="lmFile" accept="video/mp4,video/webm,image/*,.mp4,.webm,.jpg,.jpeg,.png,.gif,.webp" style="display:none"><button class="mb" id="lmPrevBtn">▶ Preview</button><button class="mb" id="lmRename">✏️ Rename the selected one</button><button class="mb" id="lmRemove">Remove the selected one</button></div>
   <div class="note" id="lmNote">Nothing added — only the loser song plays.</div>
@@ -467,7 +467,7 @@
   const $ = id => document.getElementById(id);
   const isBoard = new URLSearchParams(location.search).has('board');
   if (isBoard) { document.body.classList.add('board'); document.title = 'THE FEUD'; }
-  const GAME_VERSION = '2026-12-22 · build 145';
+  const GAME_VERSION = '2026-12-22 · build 146';
   const LS = 'feud.state.v1', QK = 'feud.questions.v1', QK2 = 'feud.questions.v2', CK = 'feud.cfg.v1';
 
   // ---------------- starter questions (my best-guess rankings, not survey data) ----------------
