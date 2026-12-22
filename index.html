@@ -467,7 +467,7 @@
   const $ = id => document.getElementById(id);
   const isBoard = new URLSearchParams(location.search).has('board');
   if (isBoard) { document.body.classList.add('board'); document.title = 'THE FEUD'; }
-  const GAME_VERSION = '2026-12-22 · build 144';
+  const GAME_VERSION = '2026-12-22 · build 145';
   const LS = 'feud.state.v1', QK = 'feud.questions.v1', QK2 = 'feud.questions.v2', CK = 'feud.cfg.v1';
 
   // ---------------- starter questions (my best-guess rankings, not survey data) ----------------
@@ -1091,7 +1091,7 @@ Nevada | 4`;
   const fmWinSound = () => { if (!playMusic('fm', true)) loopFanfare(); };
   // Fast Money ended below the target: the loser song repeats until the MC starts a new game / goes back. It begins just after the last
   // reveal's strike sound; nothing plays if no loser song has been added.
-  const LOSE_DELAY = 4000;   // after a Fast Money loss, the loser song and the "So Close" picture both wait this long
+  const LOSE_DELAY = 2000;   // after a Fast Money loss, the loser song and the "So Close" picture both wait this long
   const fmLoseSound = () => { if (S && S.fm) S.fm.loseAt = Date.now(); setTimeout(() => { if (S && S.fm && S.phase === 'fmResult' && !S.fm.won && !playMusic('fmlose', true)) sSadTrombone(); }, LOSE_DELAY); };   // no song loaded → built-in sad trombone
   // ---- Song library: every slot can hold many songs; the one picked in the setup menu is the one used. ----
   // IndexedDB: 'musidx' = { <slot>: { items: [{id, name, start, len, size}], sel: id|null }, migrated: true }; each file is 'm:<slot>:<id>' = { blob, name }.
