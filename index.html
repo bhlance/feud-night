@@ -461,12 +461,13 @@
 
 
 
+<script src="builtin.js?v=143"></script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
   const isBoard = new URLSearchParams(location.search).has('board');
   if (isBoard) { document.body.classList.add('board'); document.title = 'THE FEUD'; }
-  const GAME_VERSION = '2026-12-22 · build 142';
+  const GAME_VERSION = '2026-12-22 · build 143';
   const LS = 'feud.state.v1', QK = 'feud.questions.v1', QK2 = 'feud.questions.v2', CK = 'feud.cfg.v1';
 
   // ---------------- starter questions (my best-guess rankings, not survey data) ----------------
@@ -777,6 +778,7 @@ Nevada | 4`;
     const v2 = (function () { try { const r = localStorage.getItem(QK2); return r ? JSON.parse(r) : null; } catch (e) { return null; } })();
     if (v2 && Array.isArray(v2.sets)) return v2.sets;   // an empty list is allowed (all specific games deleted)
     const v1 = (function () { try { const r = localStorage.getItem(QK); return r ? JSON.parse(r) : null; } catch (e) { return null; } })();
+    if (!v1 && window.FEUD_BUILTIN) return JSON.parse(JSON.stringify(window.FEUD_BUILTIN.sets));   // nothing saved in this browser
     return [{ name: 'Game 1', main: (v1 && v1.main) || SAMPLE_MAIN, fast: (v1 && v1.fast) || SAMPLE_FAST }, { name: 'Game 2', main: SAMPLE2_MAIN, fast: SAMPLE2_FAST }];
   }
   const setFor = i => { const a = loadSets(); return a[i] || a[0]; };
@@ -815,7 +817,12 @@ Nevada | 4`;
     const bx = loadBX(); Object.keys(bx).forEach(c => { const cc = catFix(c); if (CATS.includes(cc)) ['main', 'fast'].forEach(k => put(k, (bx[c] || {})[k] || '', [cc])); });
     store(QBK, qb); return qb;
   }
-  function getQB() { if (!QBc) { const v = load(QBK, null); QBc = v && Array.isArray(v.items) ? v : migrateQB(); } return QBc; }
+  // Nothing saved at all (new browser, or the browser cleared its data): start from the built-in questions.
+  function builtinQB() {
+    if (!window.FEUD_BUILTIN || [QBK, QK, QK2, BX].some(k => load(k, null) !== null)) return null;
+    const qb = JSON.parse(JSON.stringify(window.FEUD_BUILTIN.bank)); store(QBK, qb); return qb;
+  }
+  function getQB() { if (!QBc) { const v = load(QBK, null); QBc = v && Array.isArray(v.items) ? v : builtinQB() || migrateQB(); } return QBc; }
   const saveQB = () => store(QBK, getQB());
   function addQs(kind, text, cats) {   // add questions; one already in the bank just gets the extra categories
     const qb = getQB(); let added = 0, dup = 0;
